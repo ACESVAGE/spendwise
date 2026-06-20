@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SpendWise — Sign In</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0B0B0D;--surf:#141416;--surf2:#1C1C1F;--surf3:#222228;
+  --border:#28282F;--border2:#333340;
+  --or:#F97316;--or2:#C2570E;--or-g:rgba(249,115,22,.14);--or-gs:rgba(249,115,22,.06);
+  --green:#22C55E;--red:#F87171;--amber:#FBBF24;
+  --txt:#F2F2F4;--txt2:#A0A0AC;--txt3:#55555F;
+  --mono:'DM Mono',monospace;--sans:'Plus Jakarta Sans',sans-serif;
+  --r:10px;
+}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+.auth-wrap{width:100%;max-width:420px}
+.auth-logo{font-family:var(--mono);font-size:1.4rem;color:var(--or);letter-spacing:.06em;text-align:center;margin-bottom:.4rem}
+.auth-logo span{color:var(--txt3)}
+.auth-tagline{text-align:center;font-size:.82rem;color:var(--txt3);margin-bottom:2rem}
+.auth-card{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:2rem}
+.tab-row{display:flex;background:var(--surf2);border:1px solid var(--border);border-radius:8px;padding:3px;gap:3px;margin-bottom:1.5rem}
+.tab-btn{flex:1;padding:.45rem;border:none;border-radius:6px;font-family:var(--sans);font-size:.82rem;font-weight:600;cursor:pointer;background:none;color:var(--txt3);transition:all .15s}
+.tab-btn.active{background:var(--or);color:#000}
+.form-panel{display:none}.form-panel.active{display:flex;flex-direction:column;gap:.85rem}
+.fg{display:flex;flex-direction:column;gap:.3rem}
+.fg label{font-size:.68rem;color:var(--txt2);text-transform:uppercase;letter-spacing:.07em}
+.fg input{background:var(--surf2);border:1px solid var(--border);color:var(--txt);font-family:var(--sans);font-size:.85rem;padding:.6rem .85rem;border-radius:7px;outline:none;transition:border-color .15s}
+.fg input:focus{border-color:var(--or)}
+.fg input::placeholder{color:var(--txt3)}
+.btn-full{width:100%;padding:.7rem;border:none;border-radius:7px;font-family:var(--sans);font-size:.9rem;font-weight:700;cursor:pointer;background:var(--or);color:#000;transition:all .15s;margin-top:.25rem}
+.btn-full:hover{background:#fb923c;box-shadow:0 0 18px var(--or-g)}
+.btn-full:disabled{opacity:.5;cursor:not-allowed}
+.err{font-size:.75rem;color:var(--red);background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);border-radius:6px;padding:.5rem .75rem;display:none}
+.err.show{display:block}
+.suc{font-size:.75rem;color:var(--green);background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);border-radius:6px;padding:.5rem .75rem;display:none}
+.suc.show{display:block}
+</style>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-logo">SPEND<span>/</span>WISE</div>
+  <div class="auth-tagline">Personal finance — track, budget, grow.</div>
+
+  <div class="auth-card">
+    <div class="tab-row">
+      <button class="tab-btn active" onclick="switchTab('login',this)">Sign In</button>
+      <button class="tab-btn" onclick="switchTab('register',this)">Create Account</button>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="form-panel active" id="panel-login">
+      <div class="err" id="login-err"></div>
+      <div class="fg"><label>Email</label><input type="email" id="l-email" placeholder="you@example.com" autocomplete="email"/></div>
+      <div class="fg"><label>Password</label><input type="password" id="l-pass" placeholder="••••••••" autocomplete="current-password"/></div>
+      <button class="btn-full" id="login-btn" onclick="doLogin()">Sign In</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div class="form-panel" id="panel-register">
+      <div class="err" id="reg-err"></div>
+      <div class="suc" id="reg-suc"></div>
+      <div class="fg"><label>Full Name</label><input type="text" id="r-name" placeholder="Jane Wanjiku"/></div>
+      <div class="fg"><label>Email</label><input type="email" id="r-email" placeholder="you@example.com"/></div>
+      <div class="fg"><label>Password</label><input type="password" id="r-pass" placeholder="Min. 6 characters"/></div>
+      <button class="btn-full" id="reg-btn" onclick="doRegister()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:5000/api';
+
+function switchTab(id, el){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.form-panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+id).classList.add('active');
+}
+
+function showErr(id, msg){ const el=document.getElementById(id); el.textContent=msg; el.classList.add('show'); }
+function hideErr(id){ document.getElementById(id).classList.remove('show'); }
+function showSuc(id, msg){ const el=document.getElementById(id); el.textContent=msg; el.classList.add('show'); }
+
+async function doLogin(){
+  hideErr('login-err');
+  const email=document.getElementById('l-email').value.trim();
+  const pass =document.getElementById('l-pass').value;
+  if(!email||!pass){ showErr('login-err','Enter your email and password.'); return; }
+  const btn=document.getElementById('login-btn');
+  btn.disabled=true; btn.textContent='Signing in…';
+  try{
+    const res=await fetch(`${API}/auth/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
+    const data=await res.json();
+    if(!res.ok){ showErr('login-err', data.error||'Login failed'); return; }
+    localStorage.setItem('sw_token', data.token);
+    localStorage.setItem('sw_user', JSON.stringify(data.user));
+    window.location.href='index.html';
+  }catch(e){ showErr('login-err','Cannot reach server. Is it running?'); }
+  finally{ btn.disabled=false; btn.textContent='Sign In'; }
+}
+
+async function doRegister(){
+  hideErr('reg-err');
+  const name=document.getElementById('r-name').value.trim();
+  const email=document.getElementById('r-email').value.trim();
+  const pass=document.getElementById('r-pass').value;
+  if(!name||!email||!pass){ showErr('reg-err','All fields are required.'); return; }
+  const btn=document.getElementById('reg-btn');
+  btn.disabled=true; btn.textContent='Creating account…';
+  try{
+    const res=await fetch(`${API}/auth/register`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass})});
+    const data=await res.json();
+    if(!res.ok){ showErr('reg-err', data.error||'Registration failed'); return; }
+    localStorage.setItem('sw_token', data.token);
+    localStorage.setItem('sw_user', JSON.stringify(data.user));
+    showSuc('reg-suc','Account created! Redirecting…');
+    setTimeout(()=>window.location.href='index.html', 900);
+  }catch(e){ showErr('reg-err','Cannot reach server. Is it running?'); }
+  finally{ btn.disabled=false; btn.textContent='Create Account'; }
+}
+
+// Redirect if already logged in
+if(localStorage.getItem('sw_token')) window.location.href='index.html';
+
+// Enter key support
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){
+    if(document.getElementById('panel-login').classList.contains('active')) doLogin();
+    else doRegister();
+  }
+});
+</script>
+</body>
+</html>
